@@ -14,8 +14,9 @@ export default function AdminPage() {
   const [monitors, setMonitors] = useState([]);
   const [maintenance, setMaintenance] = useState([]);
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
 
-  const [form, setForm] = useState({ name: "", url: "", method: "GET", expectedStatus: "200", webhookUrl: "" });
+  const [form, setForm] = useState({ name: "", url: "", expectedStatus: "200", webhookUrl: "" });
   const [mForm, setMForm] = useState({ title: "", description: "", startTime: "", endTime: "", monitorIds: [] });
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function AdminPage() {
   async function addMonitor(e) {
     e.preventDefault();
     await authedFetch("/api/monitors", token, { method: "POST", body: JSON.stringify(form) });
-    setForm({ name: "", url: "", method: "GET", expectedStatus: "200", webhookUrl: "" });
+    setForm({ name: "", url: "", expectedStatus: "200", webhookUrl: "" });
     refresh();
   }
 
@@ -63,6 +64,13 @@ export default function AdminPage() {
     await authedFetch("/api/maintenance", token, { method: "POST", body: JSON.stringify(mForm) });
     setMForm({ title: "", description: "", startTime: "", endTime: "", monitorIds: [] });
     refresh();
+  }
+
+  async function checkNow() {
+    setChecking(true);
+    await authedFetch("/api/check", token, { method: "POST" });
+    await refresh();
+    setChecking(false);
   }
 
   async function deleteMaintenance(id) {
@@ -100,12 +108,6 @@ export default function AdminPage() {
           <input placeholder="API" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <label className="field-label">URL</label>
           <input placeholder="https://example.com" required value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-          <label className="field-label">Method</label>
-          <select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
-            <option>GET</option>
-            <option>HEAD</option>
-            <option>POST</option>
-          </select>
           <label className="field-label">Expected status code(s)</label>
           <input
             placeholder="200 or 200,301"
@@ -123,7 +125,16 @@ export default function AdminPage() {
       </div>
 
       <div className="card">
-        <h3>Monitors</h3>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <h3 style={{ margin: 0 }}>Monitors</h3>
+          <button className="btn" onClick={checkNow} disabled={checking}>
+            {checking ? "Checking…" : "Check now"}
+          </button>
+        </div>
+        <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: -8, marginBottom: 14 }}>
+          Monitors are checked automatically (GET request only) whenever the status page is visited
+          and the data is more than a minute old. Use "Check now" to force an immediate recheck.
+        </p>
         {monitors.length === 0 && <p style={{ color: "var(--text-muted)", fontSize: 13 }}>None yet.</p>}
         {monitors.map((m) => (
           <div key={m.id} className="list-item">

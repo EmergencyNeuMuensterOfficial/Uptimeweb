@@ -18,7 +18,6 @@ export async function POST(req) {
   const doc = await db.collection("monitors").add({
     name: body.name,
     url: body.url,
-    method: body.method || "GET",
     expectedStatus: body.expectedStatus || "200",
     webhookUrl: body.webhookUrl || "",
     status: "unknown",
